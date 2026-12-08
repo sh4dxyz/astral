@@ -24,8 +24,7 @@ jobs:
           cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13 > cfg.log 2>&1
           rc=$?
           cat cfg.log
-          if [ $rc -ne 0 ]; then echo "::error title=Configure failed::$(tail -n 30 cfg.log | tr '
-' '|' | sed 's/%/%25/g')"; exit $rc; fi
+          if [ $rc -ne 0 ]; then echo "::error title=Configure failed::$(tail -n 30 cfg.log | paste -sd '|' - | sed 's/%/%25/g')"; exit $rc; fi
 
       - name: Build
         run: |
@@ -33,8 +32,7 @@ jobs:
           cmake --build build --config Release --parallel 4 > build.log 2>&1
           rc=$?
           tail -n 60 build.log
-          if [ $rc -ne 0 ]; then echo "::error title=Build failed::$(grep -E 'error|Error|fatal|undefined' build.log | head -15 | tr '
-' '|' | sed 's/%/%25/g')"; exit $rc; fi
+          if [ $rc -ne 0 ]; then echo "::error title=Build failed::$(grep -E 'error|Error|fatal|undefined' build.log | head -15 | paste -sd '|' - | sed 's/%/%25/g')"; exit $rc; fi
 
       - name: Engine tests
         run: ctest --test-dir build -C Release --output-on-failure
@@ -119,7 +117,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
-          gh release create latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Chord Quest - latest build" \
-            --notes "Automatic build of commit $GITHUB_SHA. macOS: universal (Apple Silicon + Intel), ad-hoc signed. Windows: x64 VST3." \
-            artifacts/ChordQuest-macOS/ChordQuest-macOS.zip artifacts/ChordQuest-Windows/ChordQuest-Windows.zip
+          gh release create latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Chord Quest - latest build" --notes "Automatic build. macOS universal (Apple Silicon + Intel), ad-hoc signed. Windows x64 VST3." artifacts/ChordQuest-macOS/ChordQuest-macOS.zip artifacts/ChordQuest-Windows/ChordQuest-Windows.zip
