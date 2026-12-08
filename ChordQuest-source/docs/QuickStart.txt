@@ -1,0 +1,73 @@
+CHORD QUEST  -  QUICK START
+RPG-style MIDI chord & arpeggio generator (VST3)
+=======================================================
+
+Chord Quest makes NO sound by itself. It turns the notes you play into chords
+and arpeggios and sends them as MIDI to another instrument (Serum, Vital,
+Sytrus, Kontakt...). Think of it as a "chord brain" in front of your synth.
+
+
+1. INSTALL
+----------
+WINDOWS
+  Copy the folder "Chord Quest.vst3" to:
+      C:\Program Files\Common Files\VST3\
+  Then in FL Studio: Options > Manage plugins > Find installed plugins.
+  (If Windows blocks the zip: right-click it > Properties > Unblock, then extract again.)
+
+MAC
+  Copy "Chord Quest.vst3" to:
+      ~/Library/Audio/Plug-Ins/VST3/
+  Or double-click install_mac.command (it also removes the macOS quarantine flag).
+  If macOS says the plugin "can't be opened": open Terminal and run
+      xattr -dr com.apple.quarantine "$HOME/Library/Audio/Plug-Ins/VST3/Chord Quest.vst3"
+  Then in FL Studio: Options > Manage plugins > Find installed plugins.
+
+
+2. ROUTE IT TO YOUR SYNTH  (FL Studio)
+--------------------------------------
+  a) Channel rack > "+" > pick  Chord Quest.
+  b) Chord Quest: click the gear icon (plugin settings) > MIDI > Output port = 1.
+  c) Add your synth on ANOTHER channel. Its gear icon > MIDI > Input port = 1.
+  d) Write or play notes on the CHORD QUEST channel. Your synth plays the chords.
+
+  No sound? Check that both ports are the same number, and that the synth
+  channel is not muted. The port number can be anything from 0 to 15.
+
+
+3. PLAY CHORDS  (CHORDS panel)
+------------------------------
+  - Every note you play is replaced by the chord mapped on that key.
+  - Set KEY and SCALE (your song's key). White keys play the chords of that
+    scale: C = I, D = ii, E = iii, F = IV, G = V, A = vi, B = vii.
+    Black keys play borrowed chords (bII, bIII, #IV, bVI, bVII).
+  - BANK = the "colour" of the chords: Scale Triads / 7ths / 9ths, or RPG worlds
+    like Heroic, Mystic Forest, Tavern, Sorrow, Haunted Manor, Lo-Fi Inn...
+  - Click a key on the little keyboard to select it. ROOT and TYPE change the
+    chord of that key (the bank switches to Custom).
+  - LEARN: click it, play any chord on your MIDI keyboard, release.
+    The chord is saved on the selected key.
+  - VOICE / INV / OCT shape the chord. "Smooth" voicing keeps common notes
+    between chords for nice voice leading. STRUM spreads the notes like a harp.
+
+
+4. PLAY ARPEGGIOS  (ARPEGGIO panel)
+-----------------------------------
+  - Switch ARP to ON. Chords are now played note by note.
+  - MODE: 9 classic patterns (Up, Down, Random...) and 10 RPG Melody modes
+    (Harp Prelude, Town Theme, Battle Run, Fanfare, Dungeon Crawl...).
+  - RATE is locked to your DAW tempo. GATE sets note length, SWING adds groove,
+    OCT sets how many octaves the arpeggio climbs.
+  - The MELODY MAP shows the pattern and the step being played.
+  - Turn CHORDS off and ARP on to arpeggiate only the notes you hold.
+
+
+5. TIPS
+-------
+  - HOVER anything: the mage tells you what it does.
+  - Double-click a bar (GATE, SWING, STRUM) to reset it.
+  - Mouse wheel over a value changes it.
+  - Your settings and custom chords are saved with your FL Studio project.
+  - Chord Quest uses your project tempo, even when the transport is stopped.
+
+Have fun, adventurer!

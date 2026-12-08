@@ -1,0 +1,29 @@
+BUILD THE MAC VERSION (about 10 minutes, one time setup)
+
+You need a Mac with internet access.
+
+1. Install the tools (once):
+     xcode-select --install
+     brew install cmake          (Homebrew: https://brew.sh)
+
+2. Unzip ChordQuest-source-for-Mac-build.zip, then in Terminal:
+     cd ChordQuest-source
+     ./scripts/build_mac.sh
+
+   It downloads JUCE, builds a native VST3 + AU + Standalone, runs the engine tests,
+   ad-hoc signs the plugin and installs it in ~/Library/Audio/Plug-Ins.
+   The finished plugin is also copied to  dist/local/  ("Chord Quest.vst3").
+
+3. For a UNIVERSAL build (Apple Silicon + Intel in one file), replace the cmake line
+   of scripts/build_mac.sh with:
+     cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+ALTERNATIVE (no Mac needed to build): upload the project to a PUBLIC GitHub repository
+(on github.com: "Add file > Upload files", drag the unzipped folder content, keep the .github folder).
+The file .github/workflows/build.yml then builds macOS (universal, Xcode) and Windows (MSVC) on GitHub's free runners.
+Open the "Actions" tab and download the artifacts "ChordQuest-macOS" and "ChordQuest-Windows",
+or take them from the "latest" release that the workflow keeps up to date (fixed download links).
+
+BEFORE SELLING THE MAC VERSION
+macOS blocks unsigned downloaded plugins. To avoid support requests, sign with an Apple
+Developer ID certificate (99 USD/year) and notarize the plugin, then zip it.
