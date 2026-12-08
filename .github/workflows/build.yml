@@ -1,0 +1,102 @@
+name: Build Chord Quest
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# The project lives in the "ChordQuest-source" folder of this repository.
+defaults:
+  run:
+    working-directory: ChordQuest-source
+
+jobs:
+  macos:
+    name: macOS (VST3 + AU, Universal)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (universal Intel + Apple Silicon)
+        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Engine tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Sign (ad-hoc) and package
+        run: |
+          ART="build/ChordQuest_artefacts/Release"
+          codesign --force --deep --sign - "$ART/VST3/Chord Quest.vst3"
+          codesign --force --deep --sign - "$ART/AU/Chord Quest.component"
+          codesign --force --deep --sign - "$ART/Standalone/Chord Quest.app"
+          mkdir -p dist/ChordQuest-macOS
+          cp -R "$ART/VST3/Chord Quest.vst3" dist/ChordQuest-macOS/
+          cp -R "$ART/AU/Chord Quest.component" dist/ChordQuest-macOS/
+          cp -R "$ART/Standalone/Chord Quest.app" dist/ChordQuest-macOS/
+          cp scripts/install_mac.command dist/ChordQuest-macOS/
+          cp docs/QuickStart.txt dist/ChordQuest-macOS/
+          chmod +x dist/ChordQuest-macOS/install_mac.command
+          cd dist && ditto -c -k --sequesterRsrc --keepParent ChordQuest-macOS ChordQuest-macOS.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChordQuest-macOS
+          path: ChordQuest-source/dist/ChordQuest-macOS.zip
+
+  windows:
+    name: Windows (VST3 x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Engine tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/ChordQuest-Windows | Out-Null
+          Copy-Item -Recurse "build/ChordQuest_artefacts/Release/VST3/Chord Quest.vst3" dist/ChordQuest-Windows/
+          Copy-Item -Recurse "build/ChordQuest_artefacts/Release/Standalone/Chord Quest.exe" dist/ChordQuest-Windows/
+          Copy-Item docs/QuickStart.txt dist/ChordQuest-Windows/
+          Compress-Archive -Path dist/ChordQuest-Windows -DestinationPath dist/ChordQuest-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChordQuest-Windows
+          path: ChordQuest-source/dist/ChordQuest-Windows.zip
+
+  publish:
+    name: Publish "latest" release
+    needs: [macos, windows]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Update the latest release (fixed download links)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Chord Quest - latest build" \
+            --notes "Automatic build of commit $GITHUB_SHA. macOS: universal (Apple Silicon + Intel), ad-hoc signed. Windows: x64 VST3." \
+            artifacts/ChordQuest-macOS/ChordQuest-macOS.zip artifacts/ChordQuest-Windows/ChordQuest-Windows.zip
