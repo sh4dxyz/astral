@@ -14,15 +14,27 @@ defaults:
 jobs:
   macos:
     name: macOS (VST3 + AU, Universal)
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Configure (universal Intel + Apple Silicon)
-        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+        run: |
+          set +e
+          cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13 > cfg.log 2>&1
+          rc=$?
+          cat cfg.log
+          if [ $rc -ne 0 ]; then echo "::error title=Configure failed::$(tail -n 30 cfg.log | tr '
+' '|' | sed 's/%/%25/g')"; exit $rc; fi
 
       - name: Build
-        run: cmake --build build --config Release --parallel 4
+        run: |
+          set +e
+          cmake --build build --config Release --parallel 4 > build.log 2>&1
+          rc=$?
+          tail -n 60 build.log
+          if [ $rc -ne 0 ]; then echo "::error title=Build failed::$(grep -E 'error|Error|fatal|undefined' build.log | head -15 | tr '
+' '|' | sed 's/%/%25/g')"; exit $rc; fi
 
       - name: Engine tests
         run: ctest --test-dir build -C Release --output-on-failure
@@ -30,6 +42,7 @@ jobs:
       - name: Sign (ad-hoc) and package
         run: |
           ART="build/ChordQuest_artefacts/Release"
+          ls -R "$ART" | head -40
           codesign --force --deep --sign - "$ART/VST3/Chord Quest.vst3"
           codesign --force --deep --sign - "$ART/AU/Chord Quest.component"
           codesign --force --deep --sign - "$ART/Standalone/Chord Quest.app"
@@ -54,10 +67,20 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Configure
-        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+        shell: pwsh
+        run: |
+          cmake -B build *> cfg.log
+          $rc = $LASTEXITCODE
+          Get-Content cfg.log
+          if ($rc -ne 0) { $t = ((Get-Content cfg.log -Tail 30) -join ' | ') -replace '%','%25'; Write-Output "::error title=Configure failed::$t"; exit $rc }
 
       - name: Build
-        run: cmake --build build --config Release --parallel 4
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 4 *> build.log
+          $rc = $LASTEXITCODE
+          Get-Content build.log -Tail 60
+          if ($rc -ne 0) { $t = ((Select-String -Path build.log -Pattern 'error|fatal|undefined' | Select-Object -First 15 | ForEach-Object { $_.Line.Trim() }) -join ' | ') -replace '%','%25'; Write-Output "::error title=Build failed::$t"; exit $rc }
 
       - name: Engine tests
         run: ctest --test-dir build -C Release --output-on-failure
